@@ -1,0 +1,27 @@
+{
+ "SchemaVersion": 2,
+ "ArtifactName": "tollgate:ci",
+ "Results": [
+  {
+   "Target": "tollgate:ci (wolfi 20230201)",
+   "Class": "os-pkgs",
+   "Type": "wolfi",
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2025-0001",
+     "PkgName": "libexample",
+     "InstalledVersion": "1.2.3-r0",
+     "FixedVersion": "",
+     "Severity": "MEDIUM",
+     "Title": "example unfixed issue"
+    }
+   ]
+  },
+  {
+   "Target": "Python",
+   "Class": "lang-pkgs",
+   "Type": "python-pkg",
+   "Vulnerabilities": []
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+# Admission control: a pod in the tollgate namespace runs only if its image was
+# signed by THIS repository's pipeline on main (keyless Sigstore signature,
+# identity checked against GitHub's OIDC issuer). Anything else is refused,
+# including images an attacker pushed to the same registry.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-tollgate-signature
+  annotations:
+    policies.kyverno.io/title: Only signed images from the Tollgate pipeline
+spec:
+  validationFailureAction: Enforce
+  background: false
+  webhookTimeoutSeconds: 30
+  rules:
+    - name: require-pipeline-signature
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [tollgate]
+      verifyImages:
+        - imageReferences: ["*"]
+          mutateDigest: true
+          verifyDigest: true
+          required: true
+          imageRegistryCredentials:
+            secrets: [ghcr]
+          attestors:
+            - entries:
+                - keyless:
+                    subject: "https://github.com/S18-01/Tollgate/.github/workflows/pipeline.yml@refs/heads/main"
+                    issuer: "https://token.actions.githubusercontent.com"
+                    rekor:
+                      url: https://rekor.sigstore.dev

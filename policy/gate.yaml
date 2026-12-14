@@ -1,0 +1,16 @@
+# Tollgate release policy. One file, reviewed like code.
+block:
+  secrets: true                 # any secret found blocks
+  code_min_severity: HIGH       # Semgrep findings at HIGH (SARIF "error") or above
+  iac_min_severity: MEDIUM      # Checkov failed checks (Checkov OSS reports no severity, so each counts as MEDIUM)
+  vulnerabilities:
+    severities: [CRITICAL, HIGH]
+    only_fixable: true          # do not block on issues nobody can fix yet; they still show in the report
+
+# Accepted risk. Every entry needs a reason, an owner and an expiry date.
+# An expired exception blocks the pipeline until someone renews it or fixes the issue.
+exceptions:
+  - id: CKV_DOCKER_7
+    reason: Chainguard's free images only publish the :latest tag. Dependabot pins and updates the base image digest weekly.
+    owner: siddharth
+    expires: 2027-06-30

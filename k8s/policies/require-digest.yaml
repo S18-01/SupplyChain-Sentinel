@@ -1,0 +1,23 @@
+# Tags can be moved to point at different code; digests cannot.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-image-digest
+spec:
+  validationFailureAction: Enforce
+  background: false
+  rules:
+    - name: images-by-digest
+      match:
+        any:
+          - resources:
+              kinds: [Deployment]
+              namespaces: [tollgate]
+      validate:
+        message: "Deploy images by digest (image@sha256:...), not by tag."
+        pattern:
+          spec:
+            template:
+              spec:
+                containers:
+                  - image: "*@sha256:*"

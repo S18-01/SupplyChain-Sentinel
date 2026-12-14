@@ -1,0 +1,51 @@
+[
+ {
+  "check_type": "dockerfile",
+  "results": {
+   "passed_checks": [
+    {
+     "check_id": "CKV_DOCKER_2"
+    },
+    {
+     "check_id": "CKV_DOCKER_3"
+    }
+   ],
+   "failed_checks": [
+    {
+     "check_id": "CKV_DOCKER_7",
+     "check_name": "Ensure the base image uses a non latest version tag",
+     "file_path": "/Dockerfile",
+     "file_line_range": [
+      2,
+      2
+     ],
+     "resource": "Dockerfile.FROM",
+     "severity": null
+    }
+   ]
+  },
+  "summary": {
+   "failed": 1
+  }
+ },
+ {
+  "check_type": "kubernetes",
+  "results": {
+   "passed_checks": [
+    {
+     "check_id": "CKV_K8S_16"
+    },
+    {
+     "check_id": "CKV_K8S_20"
+    },
+    {
+     "check_id": "CKV_K8S_43"
+    }
+   ],
+   "failed_checks": []
+  },
+  "summary": {
+   "failed": 0
+  }
+ }
+]

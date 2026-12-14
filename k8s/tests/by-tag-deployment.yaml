@@ -1,0 +1,17 @@
+# Used by the pipeline to prove that deploying by a movable tag is refused.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: by-tag-test
+  namespace: tollgate
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: by-tag-test}
+  template:
+    metadata:
+      labels: {app: by-tag-test}
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/s18-01/tollgate:latest

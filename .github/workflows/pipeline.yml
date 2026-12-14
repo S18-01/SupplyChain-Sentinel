@@ -1,0 +1,242 @@
+name: pipeline
+
+# Every change takes the same road:
+#   test → scan (code, secrets, config) → build → scan image → GATE
+#   → main only: push → sign → SBOM → provenance → deploy to Kubernetes,
+#     where admission control refuses anything this pipeline did not sign.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/s18-01/tollgate
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+      - name: Gate self-test (a risky change must be blocked, a clean one must pass)
+        run: |
+          if python -m tollgate gate --summary "" --semgrep fixtures/bad/semgrep.sarif --gitleaks fixtures/bad/gitleaks.sarif --trivy fixtures/bad/trivy.json --checkov fixtures/bad/checkov.json > /dev/null; then
+            echo "gate let a risky change through"; exit 1
+          fi
+          python -m tollgate gate --summary "" --semgrep fixtures/clean/semgrep.sarif --gitleaks fixtures/clean/gitleaks.sarif --trivy fixtures/clean/trivy.json --checkov fixtures/clean/checkov.json > /dev/null
+
+  scan-source:
+    name: Scan code, secrets and config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install semgrep checkov
+      - run: mkdir -p reports
+      - name: Semgrep (SAST)
+        run: semgrep scan --config p/python --config p/flask --metrics=off --sarif --output reports/semgrep.sarif app
+      - name: gitleaks (secrets)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 \
+            detect --no-git --source /repo --redact --exit-code 0 \
+            --report-format sarif --report-path /repo/reports/gitleaks.sarif
+      - name: Checkov (Kubernetes + Dockerfile)
+        run: |
+          checkov -d . --framework kubernetes dockerfile --skip-path fixtures --skip-path gitops --skip-path k8s/tests \
+            --output json --soft-fail > reports/checkov.json || true
+          test -s reports/checkov.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-reports
+          path: reports/
+
+  build:
+    name: Build and scan image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          tags: tollgate:ci
+          outputs: type=docker,dest=/tmp/tollgate.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trivy (image and dependency vulnerabilities)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          input: /tmp/tollgate.tar
+          format: json
+          output: trivy.json
+          exit-code: "0"
+          scanners: vuln
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: /tmp/tollgate.tar
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-reports
+          path: trivy.json
+
+  gate:
+    name: Release gate
+    needs: [test, scan-source, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*-reports"
+          path: reports
+          merge-multiple: true
+      - name: One decision from every scanner, under policy/gate.yaml
+        run: |
+          python -m tollgate gate \
+            --semgrep reports/semgrep.sarif --gitleaks reports/gitleaks.sarif \
+            --trivy reports/trivy.json --checkov reports/checkov.json \
+            --json reports/gate.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-decision
+          path: reports/gate.json
+
+  publish:
+    name: Push, sign, SBOM, provenance
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write       # keyless signing: GitHub's OIDC token proves which workflow signed
+      attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+          path: /tmp
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the exact image the gate approved
+        id: push
+        run: |
+          docker load -i /tmp/tollgate.tar
+          docker tag tollgate:ci "$IMAGE:${GITHUB_SHA::12}"
+          docker push "$IMAGE:${GITHUB_SHA::12}"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:${GITHUB_SHA::12}" | cut -d@ -f2)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Pushed $IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign (keyless, Sigstore)
+        run: cosign sign --yes "$IMAGE@${{ steps.push.outputs.digest }}"
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: true
+      - name: Attach the SBOM as a signed attestation
+        run: cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$IMAGE@${{ steps.push.outputs.digest }}"
+      - name: SLSA build provenance
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  deploy:
+    name: Deploy to Kubernetes behind admission control
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DIGEST: ${{ needs.publish.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: tollgate
+      - name: Install Kyverno
+        run: |
+          kubectl create -f https://github.com/kyverno/kyverno/releases/download/v1.12.5/install.yaml
+          kubectl -n kyverno wait --for=condition=Available deployment --all --timeout=300s
+      - name: Namespace, registry credentials, policies
+        run: |
+          kubectl apply -f k8s/app/namespace.yaml
+          for ns in tollgate kyverno; do
+            kubectl -n "$ns" create secret docker-registry ghcr --docker-server=ghcr.io \
+              --docker-username="${{ github.actor }}" --docker-password="${{ secrets.GITHUB_TOKEN }}"
+          done
+          kubectl apply -f k8s/policies/
+          kubectl wait --for=condition=Ready clusterpolicy --all --timeout=120s
+      - name: Deploy the signed digest
+        run: |
+          sed "s#ghcr.io/s18-01/tollgate@sha256:0\{64\}#$IMAGE@$DIGEST#; s#from-pipeline#${GITHUB_SHA::12}#" k8s/app/deployment.yaml > /tmp/deployment.yaml
+          kubectl apply -f k8s/app/service.yaml -f k8s/app/networkpolicy.yaml -f /tmp/deployment.yaml
+          kubectl -n tollgate rollout status deployment/tollgate --timeout=240s
+      - name: Smoke test
+        run: |
+          kubectl -n tollgate port-forward svc/tollgate 8080:80 >/dev/null 2>&1 &
+          sleep 4
+          curl -fsS localhost:8080/healthz | tee /dev/stderr | grep -q '"status":"ok"'
+      - name: "Prove it: an image this pipeline did not sign is refused"
+        run: |
+          if kubectl apply -f k8s/tests/unsigned-pod.yaml 2> err.txt; then
+            echo "unsigned image was admitted"; exit 1
+          fi
+          cat err.txt
+          grep -q "verify-tollgate-signature" err.txt
+          echo "- Unsigned image refused by admission control ✅" >> "$GITHUB_STEP_SUMMARY"
+      - name: "Prove it: deploying by tag instead of digest is refused"
+        run: |
+          if kubectl apply -f k8s/tests/by-tag-deployment.yaml 2> err.txt; then
+            echo "tag-based deployment was admitted"; exit 1
+          fi
+          cat err.txt
+          grep -q "require-image-digest" err.txt
+          echo "- Deployment by tag refused ✅" >> "$GITHUB_STEP_SUMMARY"
+
+  dora:
+    name: DORA metrics
+    needs: deploy
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m tollgate dora --live >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

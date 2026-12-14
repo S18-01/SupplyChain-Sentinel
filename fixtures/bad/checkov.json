@@ -1,0 +1,44 @@
+{
+ "check_type": "kubernetes",
+ "results": {
+  "passed_checks": [],
+  "failed_checks": [
+   {
+    "check_id": "CKV_K8S_16",
+    "check_name": "Container should not be privileged",
+    "file_path": "/k8s/app/deployment.yaml",
+    "file_line_range": [
+     30,
+     30
+    ],
+    "resource": "Deployment.tollgate.tollgate",
+    "severity": null
+   },
+   {
+    "check_id": "CKV_K8S_20",
+    "check_name": "Containers should not run with allowPrivilegeEscalation",
+    "file_path": "/k8s/app/deployment.yaml",
+    "file_line_range": [
+     30,
+     30
+    ],
+    "resource": "Deployment.tollgate.tollgate",
+    "severity": null
+   },
+   {
+    "check_id": "CKV_K8S_23",
+    "check_name": "Minimize the admission of root containers",
+    "file_path": "/k8s/app/deployment.yaml",
+    "file_line_range": [
+     22,
+     22
+    ],
+    "resource": "Deployment.tollgate.tollgate",
+    "severity": null
+   }
+  ]
+ },
+ "summary": {
+  "failed": 3
+ }
+}

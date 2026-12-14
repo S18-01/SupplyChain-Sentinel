@@ -1,0 +1,29 @@
+{
+ "SchemaVersion": 2,
+ "ArtifactName": "tollgate:ci",
+ "Results": [
+  {
+   "Target": "Python",
+   "Class": "lang-pkgs",
+   "Type": "python-pkg",
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2023-30861",
+     "PkgName": "flask",
+     "InstalledVersion": "2.2.2",
+     "FixedVersion": "2.2.5, 2.3.2",
+     "Severity": "HIGH",
+     "Title": "Possible disclosure of permanent session cookie due to missing Vary: Cookie header"
+    },
+    {
+     "VulnerabilityID": "CVE-2024-6345",
+     "PkgName": "setuptools",
+     "InstalledVersion": "65.5.0",
+     "FixedVersion": "70.0.0",
+     "Severity": "HIGH",
+     "Title": "Remote code execution via download functions in the package_index module"
+    }
+   ]
+  }
+ ]
+}

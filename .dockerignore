@@ -1,0 +1,10 @@
+.git
+.github
+tests
+fixtures
+docs
+k8s
+gitops
+policy
+tollgate
+*.md

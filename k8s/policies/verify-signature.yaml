@@ -29,7 +29,7 @@ spec:
           attestors:
             - entries:
                 - keyless:
-                    subject: "https://github.com/S18-01/Tollgate/.github/workflows/pipeline.yml@refs/heads/main"
+                    subject: "https://github.com/S18-01/SupplyChain-Sentinel/.github/workflows/pipeline.yml@refs/heads/main"
                     issuer: "https://token.actions.githubusercontent.com"
                     rekor:
                       url: https://rekor.sigstore.dev

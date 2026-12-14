@@ -1,4 +1,4 @@
-# Tollgate
+# SupplyChain-Sentinel
 
 **A secure software supply chain, end to end.** Every change to this repository takes the same road to production: tests, code scanning, secret scanning, config scanning, image scanning, one release gate, then signing, an SBOM and build provenance. In Kubernetes, admission control refuses any image this pipeline did not sign.
 
@@ -77,9 +77,9 @@ Verify a published image yourself:
 
 ```bash
 cosign verify ghcr.io/s18-01/tollgate@sha256:<digest> \
-  --certificate-identity https://github.com/S18-01/Tollgate/.github/workflows/pipeline.yml@refs/heads/main \
+  --certificate-identity https://github.com/S18-01/SupplyChain-Sentinel/.github/workflows/pipeline.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/s18-01/tollgate@sha256:<digest> -R S18-01/Tollgate
+gh attestation verify oci://ghcr.io/s18-01/tollgate@sha256:<digest> -R S18-01/SupplyChain-Sentinel
 ```
 
 ## Layout

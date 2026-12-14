@@ -40,6 +40,8 @@ On every push to `main` the deploy job spins up a Kubernetes cluster (kind), ins
 
 The unsigned test pod passes every Pod Security rule, so the only possible reason for refusal is the missing signature. If either test is admitted, the pipeline fails.
 
+Kyverno also applies the signature rule to Deployments, so a deploy by an unsigned tag is usually stopped by `verify-tollgate-signature` before `require-image-digest` runs. A tag that *does* point at a signed image is rewritten to its digest at admission (`mutateDigest`), so whatever runs is always pinned.
+
 The test job also runs a **gate self-test**: a recorded risky change (`fixtures/bad/`: command injection and SQL injection flagged by Semgrep, a leaked AWS key, two vulnerable packages, a privileged root container) must be blocked, and a clean change must pass.
 
 ```

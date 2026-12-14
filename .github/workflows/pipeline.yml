@@ -220,7 +220,7 @@ jobs:
             echo "tag-based deployment was admitted"; exit 1
           fi
           cat err.txt
-          grep -q "require-image-digest" err.txt
+          grep -qE "require-image-digest|verify-tollgate-signature" err.txt
           echo "- Deployment by tag refused ✅" >> "$GITHUB_STEP_SUMMARY"
 
   dora:

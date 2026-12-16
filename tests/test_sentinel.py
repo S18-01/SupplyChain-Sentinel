@@ -12,8 +12,8 @@ sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
 from app.main import NOTES, app  # noqa: E402
-from tollgate import dora, gate  # noqa: E402
-from tollgate.__main__ import main as cli  # noqa: E402
+from sentinel import dora, gate  # noqa: E402
+from sentinel.__main__ import main as cli  # noqa: E402
 
 POLICY = gate.load_policy("policy/gate.yaml")
 
@@ -142,7 +142,7 @@ def test_deployment_is_hardened():
     dep = yaml_docs("k8s/app/deployment.yaml")[0]
     pod = dep["spec"]["template"]["spec"]
     c = pod["containers"][0]
-    assert re.fullmatch(r"ghcr\.io/s18-01/tollgate@sha256:[0-9a-f]{64}", c["image"])
+    assert re.fullmatch(r"ghcr\.io/s18-01/supplychain-sentinel@sha256:[0-9a-f]{64}", c["image"])
     sc = c["securityContext"]
     assert sc["allowPrivilegeEscalation"] is False and sc["readOnlyRootFilesystem"] is True and sc["runAsNonRoot"] is True
     assert sc["capabilities"]["drop"] == ["ALL"] and sc["seccompProfile"]["type"] == "RuntimeDefault"

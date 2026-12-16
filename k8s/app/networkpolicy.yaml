@@ -3,7 +3,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny
-  namespace: tollgate
+  namespace: sentinel
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
@@ -11,11 +11,11 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: tollgate-ingress
-  namespace: tollgate
+  name: sentinel-ingress
+  namespace: sentinel
 spec:
   podSelector:
-    matchLabels: {app: tollgate}
+    matchLabels: {app: sentinel}
   policyTypes: [Ingress]
   ingress:
     - ports:

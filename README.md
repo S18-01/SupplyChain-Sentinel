@@ -27,7 +27,7 @@ flowchart LR
 
 | Decision | Reason |
 |---|---|
-| **Scanners report, one gate decides** | Each scanner runs report-only. `tollgate/gate.py` applies a single written policy to all of them, so the rules live in one reviewed file instead of five tool configs. |
+| **Scanners report, one gate decides** | Each scanner runs report-only. `sentinel/gate.py` applies a single written policy to all of them, so the rules live in one reviewed file instead of five tool configs. |
 | **Exceptions expire** | Accepted risk needs an id, a reason, an owner and an expiry date. When it expires, the pipeline blocks until someone renews it or fixes the issue. "Temporary" cannot become permanent by accident. |
 | **The scanned image is the shipped image** | The image is built once, scanned as a tarball, and that exact image is pushed. Nothing is rebuilt after the gate. |
 | **Keyless signing** | cosign signs with GitHub's OIDC identity through Sigstore. There is no signing key to steal or rotate. |
@@ -39,12 +39,12 @@ flowchart LR
 
 On every push to `main` the deploy job spins up a Kubernetes cluster (kind), installs Kyverno, deploys the signed image, smoke-tests it, and then **tries to break the rules on purpose**:
 
-- deploys a pod whose image this pipeline did not sign → must be refused by `verify-tollgate-signature`
+- deploys a pod whose image this pipeline did not sign → must be refused by `verify-sentinel-signature`
 - deploys by tag instead of digest → must be refused by `require-image-digest`
 
 The unsigned test pod passes every Pod Security rule, so the only possible reason for refusal is the missing signature. If either test is admitted, the pipeline fails.
 
-Kyverno also applies the signature rule to Deployments, so a deploy by an unsigned tag is usually stopped by `verify-tollgate-signature` before `require-image-digest` runs. A tag that *does* point at a signed image is rewritten to its digest at admission (`mutateDigest`), so whatever runs is always pinned.
+Kyverno also applies the signature rule to Deployments, so a deploy by an unsigned tag is usually stopped by `verify-sentinel-signature` before `require-image-digest` runs. A tag that *does* point at a signed image is rewritten to its digest at admission (`mutateDigest`), so whatever runs is always pinned.
 
 The test job also runs a **gate self-test**: a recorded risky change (`fixtures/bad/`: command injection and SQL injection flagged by Semgrep, a leaked AWS key, two vulnerable packages, a privileged root container) must be blocked, and a clean change must pass.
 
@@ -59,7 +59,7 @@ The test job also runs a **gate self-test**: a recorded risky change (`fixtures/
 
 ## DORA metrics
 
-`python -m tollgate dora --live` reads this repository's pipeline history and reports deployment frequency, lead time for changes, change failure rate and time to restore, in DORA's Elite / High / Medium / Low bands. It runs after every deploy and writes to the job summary.
+`python -m sentinel dora --live` reads this repository's pipeline history and reports deployment frequency, lead time for changes, change failure rate and time to restore, in DORA's Elite / High / Medium / Low bands. It runs after every deploy and writes to the job summary.
 
 `fixtures/deploys.json` is a **synthetic** 30-day log used for tests and the demo, not real history.
 
@@ -69,21 +69,21 @@ The test job also runs a **gate self-test**: a recorded risky change (`fixtures/
 pip install -r requirements-dev.txt
 pytest -q                                   # 24 tests
 
-python -m tollgate gate --semgrep fixtures/bad/semgrep.sarif --gitleaks fixtures/bad/gitleaks.sarif \
+python -m sentinel gate --semgrep fixtures/bad/semgrep.sarif --gitleaks fixtures/bad/gitleaks.sarif \
   --trivy fixtures/bad/trivy.json --checkov fixtures/bad/checkov.json     # BLOCK, exit 1
-python -m tollgate dora                     # DORA metrics on the synthetic log
+python -m sentinel dora                     # DORA metrics on the synthetic log
 
-docker build -t tollgate . && docker run -p 8080:8080 tollgate
+docker build -t sentinel . && docker run -p 8080:8080 sentinel
 curl localhost:8080/healthz
 ```
 
 Verify a published image yourself:
 
 ```bash
-cosign verify ghcr.io/s18-01/tollgate@sha256:<digest> \
+cosign verify ghcr.io/s18-01/supplychain-sentinel@sha256:<digest> \
   --certificate-identity https://github.com/S18-01/SupplyChain-Sentinel/.github/workflows/pipeline.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/s18-01/tollgate@sha256:<digest> -R S18-01/SupplyChain-Sentinel
+gh attestation verify oci://ghcr.io/s18-01/supplychain-sentinel@sha256:<digest> -R S18-01/SupplyChain-Sentinel
 ```
 
 ## Layout
@@ -91,8 +91,8 @@ gh attestation verify oci://ghcr.io/s18-01/tollgate@sha256:<digest> -R S18-01/Su
 ```
 .github/workflows/pipeline.yml   the whole road to production
 policy/gate.yaml                 release policy and time-limited exceptions
-tollgate/gate.py                 the release gate (SARIF, Trivy, Checkov)
-tollgate/dora.py                 DORA metrics
+sentinel/gate.py                 the release gate (SARIF, Trivy, Checkov)
+sentinel/dora.py                 DORA metrics
 app/                             the small service being shipped
 Dockerfile                       Chainguard base, non-root, no shell at runtime
 k8s/app/                         hardened Deployment, Service, NetworkPolicy, namespace

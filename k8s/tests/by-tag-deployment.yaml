@@ -3,7 +3,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: by-tag-test
-  namespace: tollgate
+  namespace: sentinel
 spec:
   replicas: 1
   selector:
@@ -14,4 +14,4 @@ spec:
     spec:
       containers:
         - name: api
-          image: ghcr.io/s18-01/tollgate:latest
+          image: ghcr.io/s18-01/supplychain-sentinel:latest

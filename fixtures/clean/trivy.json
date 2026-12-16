@@ -1,9 +1,9 @@
 {
  "SchemaVersion": 2,
- "ArtifactName": "tollgate:ci",
+ "ArtifactName": "sentinel:ci",
  "Results": [
   {
-   "Target": "tollgate:ci (wolfi 20230201)",
+   "Target": "sentinel:ci (wolfi 20230201)",
    "Class": "os-pkgs",
    "Type": "wolfi",
    "Vulnerabilities": [

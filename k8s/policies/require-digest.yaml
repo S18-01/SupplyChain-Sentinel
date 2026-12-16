@@ -12,7 +12,7 @@ spec:
         any:
           - resources:
               kinds: [Deployment]
-              namespaces: [tollgate]
+              namespaces: [sentinel]
       validate:
         message: "Deploy images by digest (image@sha256:...), not by tag."
         pattern:

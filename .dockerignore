@@ -6,5 +6,5 @@ docs
 k8s
 gitops
 policy
-tollgate
+sentinel
 *.md

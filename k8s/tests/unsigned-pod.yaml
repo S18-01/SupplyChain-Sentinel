@@ -1,11 +1,11 @@
 # Used by the pipeline to prove admission control works. This pod passes every
 # Pod Security "restricted" rule, so the ONLY reason it can be refused is that
-# its image was not signed by the Tollgate pipeline.
+# its image was not signed by the SupplyChain-Sentinel pipeline.
 apiVersion: v1
 kind: Pod
 metadata:
   name: unsigned-image-test
-  namespace: tollgate
+  namespace: sentinel
 spec:
   automountServiceAccountToken: false
   securityContext:

@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: tollgate
+  name: sentinel
   labels:
     # Kubernetes' built-in Pod Security Admission: the strictest profile
     pod-security.kubernetes.io/enforce: restricted

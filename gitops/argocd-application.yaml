@@ -4,17 +4,17 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: tollgate
+  name: sentinel
   namespace: argocd
 spec:
   project: default
   source:
-    repoURL: https://github.com/S18-01/Tollgate
+    repoURL: https://github.com/S18-01/SupplyChain-Sentinel
     targetRevision: main
     path: k8s/app
   destination:
     server: https://kubernetes.default.svc
-    namespace: tollgate
+    namespace: sentinel
   syncPolicy:
     automated: {prune: true, selfHeal: true}
     syncOptions: [CreateNamespace=false]

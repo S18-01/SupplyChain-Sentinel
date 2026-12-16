@@ -1,13 +1,13 @@
-# Admission control: a pod in the tollgate namespace runs only if its image was
+# Admission control: a pod in the sentinel namespace runs only if its image was
 # signed by THIS repository's pipeline on main (keyless Sigstore signature,
 # identity checked against GitHub's OIDC issuer). Anything else is refused,
 # including images an attacker pushed to the same registry.
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:
-  name: verify-tollgate-signature
+  name: verify-sentinel-signature
   annotations:
-    policies.kyverno.io/title: Only signed images from the Tollgate pipeline
+    policies.kyverno.io/title: Only signed images from the SupplyChain-Sentinel pipeline
 spec:
   validationFailureAction: Enforce
   background: false
@@ -18,7 +18,7 @@ spec:
         any:
           - resources:
               kinds: [Pod]
-              namespaces: [tollgate]
+              namespaces: [sentinel]
       verifyImages:
         - imageReferences: ["*"]
           mutateDigest: true

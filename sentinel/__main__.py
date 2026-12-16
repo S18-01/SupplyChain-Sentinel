@@ -1,7 +1,7 @@
-"""tollgate command line.
+"""sentinel command line.
 
-  python -m tollgate gate --semgrep S --gitleaks G --trivy T --checkov C   one release decision (exit 1 = BLOCK)
-  python -m tollgate dora [--live --repo owner/name]                       DORA metrics
+  python -m sentinel gate --semgrep S --gitleaks G --trivy T --checkov C   one release decision (exit 1 = BLOCK)
+  python -m sentinel dora [--live --repo owner/name]                       DORA metrics
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from . import dora, gate
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="tollgate")
+    ap = argparse.ArgumentParser(prog="sentinel")
     sub = ap.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("gate")
     g.add_argument("--policy", default="policy/gate.yaml")

@@ -1,6 +1,6 @@
 {
  "SchemaVersion": 2,
- "ArtifactName": "tollgate:ci",
+ "ArtifactName": "sentinel:ci",
  "Results": [
   {
    "Target": "Python",

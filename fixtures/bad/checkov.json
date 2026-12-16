@@ -11,7 +11,7 @@
      30,
      30
     ],
-    "resource": "Deployment.tollgate.tollgate",
+    "resource": "Deployment.sentinel.sentinel",
     "severity": null
    },
    {
@@ -22,7 +22,7 @@
      30,
      30
     ],
-    "resource": "Deployment.tollgate.tollgate",
+    "resource": "Deployment.sentinel.sentinel",
     "severity": null
    },
    {
@@ -33,7 +33,7 @@
      22,
      22
     ],
-    "resource": "Deployment.tollgate.tollgate",
+    "resource": "Deployment.sentinel.sentinel",
     "severity": null
    }
   ]

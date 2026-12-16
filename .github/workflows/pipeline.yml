@@ -56,7 +56,7 @@ jobs:
           checkov -d . --framework kubernetes dockerfile --skip-path fixtures --skip-path gitops --skip-path k8s/tests \
             --output json --soft-fail > reports/checkov.json || true
           test -s reports/checkov.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: source-reports
           path: reports/
@@ -82,12 +82,12 @@ jobs:
           output: trivy.json
           exit-code: "0"
           scanners: vuln
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: image
           path: /tmp/sentinel.tar
           retention-days: 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: image-reports
           path: trivy.json
@@ -113,7 +113,7 @@ jobs:
             --semgrep reports/semgrep.sarif --gitleaks reports/gitleaks.sarif \
             --trivy reports/trivy.json --checkov reports/checkov.json \
             --json reports/gate.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gate-decision

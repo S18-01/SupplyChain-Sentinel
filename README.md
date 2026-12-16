@@ -2,6 +2,10 @@
 
 **A secure software supply chain, end to end.** Every change to this repository takes the same road to production: tests, code scanning, secret scanning, config scanning, image scanning, one release gate, then signing, an SBOM and build provenance. In Kubernetes, admission control refuses any image this pipeline did not sign.
 
+### ▶ [Live interactive demo](https://supplychain-sentinel-liart.vercel.app)
+
+Runs in your browser, no install needed.
+
 ```mermaid
 flowchart LR
   PR[Change] --> T[Tests]
@@ -45,7 +49,7 @@ Kyverno also applies the signature rule to Deployments, so a deploy by an unsign
 The test job also runs a **gate self-test**: a recorded risky change (`fixtures/bad/`: command injection and SQL injection flagged by Semgrep, a leaked AWS key, two vulnerable packages, a privileged root container) must be blocked, and a clean change must pass.
 
 ```
-## ⛔ Tollgate: BLOCK
+## ⛔ Release gate: BLOCK
 | Check                 | Findings | Blocking |
 | Code (SAST)           | 2        | 2        |
 | Secrets               | 1        | 1        |

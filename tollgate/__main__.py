@@ -25,7 +25,7 @@ def main(argv=None) -> int:
     d = sub.add_parser("dora")
     d.add_argument("--deploys", default="fixtures/deploys.json")
     d.add_argument("--live", action="store_true")
-    d.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "S18-01/Tollgate"))
+    d.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "S18-01/SupplyChain-Sentinel"))
     a = ap.parse_args(argv)
 
     if a.cmd == "gate":

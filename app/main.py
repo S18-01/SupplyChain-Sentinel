@@ -1,4 +1,4 @@
-"""Tollgate demo service: the small API the pipeline builds, scans, signs and deploys.
+"""SupplyChain-Sentinel demo service: the small API the pipeline builds, scans, signs and deploys.
 
 It is deliberately ordinary. The point of this repository is the path code takes to
 production, not the service itself.

@@ -1,4 +1,4 @@
-"""Tollgate release gate.
+"""SupplyChain-Sentinel release gate.
 
 Every scanner in the pipeline runs in report-only mode and hands its output
 here. The gate applies one written policy (policy/gate.yaml) to all of them
@@ -183,7 +183,7 @@ LABEL = {"code": "Code (SAST)", "secret": "Secrets", "vuln": "Vulnerabilities", 
 
 def markdown(rep: Report) -> str:
     icon = "✅" if rep.decision == "PASS" else "⛔"
-    lines = [f"## {icon} Tollgate: {rep.decision}", ""]
+    lines = [f"## {icon} Release gate: {rep.decision}", ""]
     lines.append("| Check | Findings | Blocking |")
     lines.append("|---|---|---|")
     for src in ("code", "secret", "vuln", "iac", "policy"):

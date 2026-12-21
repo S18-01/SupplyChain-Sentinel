@@ -23,6 +23,8 @@ flowchart LR
   AD -->|anything else| REF[Refused]
 ```
 
+[![SupplyChain-Sentinel live demo](docs/screenshot.jpg)](https://supplychain-sentinel-liart.vercel.app)
+
 ## Why it is built this way
 
 | Decision | Reason |
